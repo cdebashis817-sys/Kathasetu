@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KathaSetu — Voice-First Oral History & Healing</title>
+  <style>
+    :root {
+      --bg: #fdf8f2;
+      --card: #ffffff;
+      --primary: #d96b27;
+      --secondary: #2b3a67;
+      --text: #222222;
+      --muted: #5f6368;
+      --accent-bg: #fff1e6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header {
+      background: var(--secondary); color: #fff; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.5px; }
+    select {
+      padding: 6px 10px; border-radius: 8px; border: none;
+      font-size: 0.95rem; background: #fff; color: var(--secondary); font-weight: 600;
+    }
+    .container { max-width: 680px; margin: 0 auto; padding: 18px; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 0.98rem; margin-bottom: 18px; }
+    .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+    .mode-btn {
+      background: var(--card); border: 2px solid #e5ddd5; border-radius: 14px;
+      padding: 12px 8px; text-align: center; cursor: pointer; font-weight: 600;
+      font-size: 0.9rem; color: var(--secondary); transition: 0.2s;
+    }
+    .mode-btn.active {
+      background: var(--accent-bg); border-color: var(--primary); color: var(--primary);
+    }
+    .mic-box {
+      background: var(--card); border-radius: 20px; padding: 24px 18px;
+      text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.06); margin-bottom: 24px;
+    }
+    .mic-btn {
+      width: 84px; height: 84px; border-radius: 50%; border: none;
+      background: var(--primary); color: #fff; font-size: 2rem; cursor: pointer;
+      box-shadow: 0 0 0 8px rgba(217,107,39,0.18); transition: 0.2s;
+    }
+    .mic-btn.listening {
+      background: #c62828; animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(198,40,40,0.45); }
+      70% { box-shadow: 0 0 0 18px rgba(198,40,40,0); }
+      100% { box-shadow: 0 0 0 0 rgba(198,40,40,0); }
+    }
+    .mic-status { margin-top: 14px; font-weight: 600; color: var(--secondary); min-height: 22px; }
+    .sample-btn {
+      margin-top: 12px; background: #eef2ff; color: var(--secondary); border: 1px solid #c7d2fe;
+      padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+    }
+    .transcript {
+      margin-top: 12px; padding: 10px 14px; background: #f8f9fa; border-radius: 10px;
+      font-size: 0.95rem; color: #333; display: none; text-align: left;
+    }
+    .section-title { font-size: 1.1rem; color: var(--secondary); margin: 10px 0 14px; }
+    .story-card {
+      background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-left: 5px solid var(--primary);
+    }
+    .story-card h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--secondary); }
+    .story-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+    .story-text { font-size: 0.95rem; line-height: 1.5; margin: 0 0 12px; }
+    .actions { display: flex; gap: 10px; }
+    .btn-listen, .btn-heart {
+      border: none; border-radius: 10px; padding: 8px 14px; font-weight: 600;
+      cursor: pointer; font-size: 0.88rem;
+    }
+    .btn-listen { background: var(--secondary); color: #fff; }
+    .btn-heart { background: #fff0f3; color: #d6336c; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎙️ KathaSetu</h1>
+    <select id="langSelect" aria-label="Select Language">
+      <option value="bn-IN">বাংলা (Bengali)</option>
+      <option value="hi-IN">हिन्दी (Hindi)</option>
+      <option value="en-IN" selected>English (India)</option>
+    </select>
+  </header>
+
+  <div class="container">
+    <p class="subtitle">India’s Voice-First Living Oral History, Storytelling & Healing Companion</p>
+
+    <div class="modes">
+      <button class="mode-btn active" onclick="setMode('kids', this)">🧸 Stories for Kids</button>
+      <button class="mode-btn" onclick="setMode('seniors', this)">📜 Oral History</button>
+      <button class="mode-btn" onclick="setMode('hope', this)">🌱 Stories of Hope</button>
+    </div>
+
+    <div class="mic-box">
+      <button id="micBtn" class="mic-btn" onclick="toggleVoice()">🎙️</button>
+      <div id="micStatus" class="mic-status">Tap the mic and speak — no typing needed</div>
+      <button class="sample-btn" onclick="runSampleVoice()">✨ Try Sample Voice Input</button>
+      <div id="transcriptBox" class="transcript"></div>
+    </div>
+
+    <h2 id="listTitle" class="section-title">🧸 Stories for Kids</h2>
+    <div id="storyList"></div>
+  </div>
+
+  <script>
+    let currentMode = 'kids';
+    let recognition = null;
+    let isListening = false;
+
+    const data = {
+      kids: [
+        {
+          title: "The Clever Fox of Sundarbans",
+          meta: "Folk Tale • Bengali / English • 2 min",
+          text: "Deep in the Sundarbans, a little fox used kindness and sharp wit instead of strength to save the forest animals from a flood. Listening closely helped everyone stay calm and focused.",
+          hearts: 24
+        },
+        {
+          title: "টুনটুনি আর রাজার গল্প (Tuntuni & The King)",
+          meta: "Traditional Bengali Story • Bedtime",
+          text: "এক ছিল ছোট্ট টুনটুনি পাখি। তার বুদ্ধির জোরে সে কীভাবে বিশাল রাজার অহংকার ভেঙে দিল, সেই মজার গল্প শুনে শিশুরা আনন্দ পায় এবং মনোযোগ দিয়ে শুনতে শেখে।",
+          hearts: 31
+        }
+      ],
+      seniors: [
+        {
+          title: "Monsoon Evenings in 1965 Kolkata",
+          meta: "Recorded by Subhash Bose, Age 78 • Oral History",
+          text: "In 1965, whenever the rain poured over North Kolkata, our whole lane gathered on the verandah with puffed rice and lanterns to tell stories. I am recording this so my grandchildren never forget that warmth.",
+          hearts: 42
+        },
+        {
+          title: "আমার ছোটবেলার গ্রাম (My Childhood Village)",
+          meta: "Recorded by Mira Devi, Age 72 • Bengali Oral History",
+          text: "আমাদের গ্রামে তখন বিদ্যুৎ ছিল না, কিন্তু সন্ধ্যাবেলা ঠাকুমার কাছে বসে গল্প শোনার আনন্দ আজও মনে পড়ে। আমার স্মৃতিটুকু কথা-সেতুতে রেখে গেলাম।",
+          hearts: 29
+        }
+      ],
+      hope: [
+        {
+          title: "Finding Light After Two Years of Silence",
+          meta: "Shared by Ananya, Pune • Most Inspiring",
+          text: "There was a time I forgot how to love life. Everything felt heavy. One small morning walk and hearing someone else say 'I survived this too' slowly brought my hope back. If you are listening today, please hold on.",
+          hearts: 68
+        },
+        {
+          title: "অন্ধকার কাটিয়ে নতুন সকাল (A New Morning After Darkness)",
+          meta: "Shared by Arindam, Kolkata • Bengali",
+          text: "হতাশা যখন আমাকে ঘিরে ধরেছিল, মনে হতো সব শেষ। কিন্তু নিজের মনের কথা বলার পর আর অন্যের লড়াইয়ের গল্প শুনে আমি আবার জীবনকে ভালোবাসতে শিখেছি।",
+          hearts: 54
+        }
+      ]
+    };
+
+    function setMode(mode, btn) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const titles = {
+        kids: "🧸 Stories for Kids",
+        seniors: "📜 India's Living Oral History",
+        hope: "🌱 Most Inspiring Stories of Hope"
+      };
+      const prompts = {
+        kids: "Tap the mic and ask for any story (e.g., 'Tell me a fox story')",
+        seniors: "Tap the mic to record your life memory or folk tale",
+        hope: "Tap the mic to share how you overcame a difficult phase"
+      };
+      document.getElementById('listTitle').textContent = titles[mode];
+      document.getElementById('micStatus').textContent = prompts[mode];
+      document.getElementById('transcriptBox').style.display = 'none';
+      renderStories();
+    }
+
+    function renderStories() {
+      const list = document.getElementById('storyList');
+      list.innerHTML = '';
+      data[currentMode].forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'story-card';
+        card.innerHTML = `
+          <h3>${item.title}</h3>
+          <div class="story-meta">${item.meta}</div>
+          <p class="story-text">${item.text}</p>
+          <div class="actions">
+            <button class="btn-listen" onclick="speakText(\`${item.text.replace(/`/g, '')}\`)">🔊 Listen</button>
+            <button class="btn-heart" onclick="addHeart('${currentMode}', ${idx})">❤️ Thank You (${item.hearts})</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function addHeart(mode, idx) {
+      data[mode][idx].hearts++;
+      renderStories();
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return alert('Audio playback not supported in this browser.');
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = document.getElementById('langSelect').value;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function handleSpokenInput(text) {
+      const box = document.getElementById('transcriptBox');
+      box.style.display = 'block';
+      box.innerHTML = `<strong>You spoke:</strong> "${text}"`;
+
+      if (currentMode === 'kids') {
+        document.getElementById('micStatus').textContent = "Playing a matching story for you!";
+        speakText(data.kids[0].text);
+      } else {
+        const newEntry = {
+          title: currentMode === 'seniors' ? "New Voice Memory Saved" : "New Story of Hope Shared",
+          meta: "Recorded just now via Voice • KathaSetu Archive",
+          text: text,
+          hearts: 1
+        };
+        data[currentMode].unshift(newEntry);
+        document.getElementById('micStatus').textContent = "✅ Saved to KathaSetu! Thank you for sharing your voice.";
+        renderStories();
+      }
+    }
+
+    function toggleVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        runSampleVoice();
+        return;
+      }
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = document.getElementById('langSelect').value;
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('micBtn').classList.add('listening');
+        document.getElementById('micStatus').textContent = "Listening... Speak naturally";
+      };
+      recognition.onresult = (e) => {
+        const spoken = e.results[0][0].transcript;
+        handleSpokenInput(spoken);
+      };
+      recognition.onerror = () => {
+        document.getElementById('micStatus').textContent = "Mic unavailable — tap 'Try Sample Voice Input' below.";
+      };
+      recognition.onend = () => {
+        isListening = false;
+        document.getElementById('micBtn').classList.remove('listening');
+      };
+      recognition.start();
+    }
+
+    function runSampleVoice() {
+      const samples = {
+        kids: "Tell me a story about a clever fox in the forest",
+        seniors: "When I was ten years old, my grandfather taught me how to fly kites on the rooftop during Vishwakarma Puja.",
+        hope: "After losing my job, I felt completely lost, but talking openly and taking one small step every day helped me love life again."
+      };
+      handleSpokenInput(samples[currentMode]);
+    }
+
+    renderStories();
+  </script>
+</body>
+</html>
